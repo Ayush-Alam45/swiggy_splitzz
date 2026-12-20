@@ -1,0 +1,455 @@
+export const CAMPUS_NAME = 'IIT Campus North';
+
+export const PICKUP_POINTS = [
+  { id: 'Hostel Gate 1', label: 'Hostel Gate 1', zone: 'North Block', walkMins: 0, coords: [1, 1] },
+  { id: 'Hostel Gate 2', label: 'Hostel Gate 2', zone: 'East Block', walkMins: 6, coords: [2, 1.5] },
+  { id: 'Library Circle', label: 'Library Circle', zone: 'Central Quad', walkMins: 4, coords: [1.3, 1.8] },
+];
+
+export const TIME_WINDOWS = ['Now', '8:30 PM', '9:30 PM', '11:00 PM'];
+
+export const PREFERENCE_TAGS = ['Same dish', 'Open to split combo', 'Veg only'];
+
+export const SEED_USERS = [
+  {
+    id: 'stu_aarav',
+    name: 'Aarav Sharma',
+    role: 'student',
+    personaKey: 'booker',
+    campus: CAMPUS_NAME,
+    hostelGate: 'Hostel Gate 1',
+    verifiedStudentId: true,
+    collegeIdCode: 'CS23B1042',
+    budget: 50,
+    maxBudget: 65,
+    preferredDishIds: ['dish_biryani', 'dish_paneer', 'dish_burger_fries'],
+    openToSharing: true,
+    vegOnly: false,
+    availableWindows: ['Now', '8:30 PM', '9:30 PM', '11:00 PM'],
+    rating: 4.9,
+    completedSplits: 11,
+    maskedPhone: '+91 80XXXX2910',
+    upiHandle: 'aarav.sharma@okaxis',
+    avatarInitials: 'AS',
+    avatarColor: '#FC8019',
+    bio: 'Final-year CSE • Hostel Gate 1',
+  },
+  {
+    id: 'stu_priya',
+    name: 'Priya Nair',
+    role: 'student',
+    personaKey: 'joiner',
+    campus: CAMPUS_NAME,
+    hostelGate: 'Hostel Gate 1',
+    verifiedStudentId: true,
+    collegeIdCode: 'EE23B0815',
+    budget: 60,
+    maxBudget: 75,
+    preferredDishIds: ['dish_biryani', 'dish_noodles', 'dish_paneer'],
+    openToSharing: true,
+    vegOnly: false,
+    availableWindows: ['Now', '8:30 PM', '9:30 PM', '11:00 PM'],
+    rating: 4.95,
+    completedSplits: 14,
+    maskedPhone: '+91 80XXXX4821',
+    upiHandle: 'priya.nair@okhdfcbank',
+    avatarInitials: 'PN',
+    avatarColor: '#1BA672',
+    bio: 'Wants Chicken Dum Biryani • Same pickup point, always on time',
+  },
+  {
+    id: 'stu_rohan',
+    name: 'Rohan Mehta',
+    role: 'student',
+    personaKey: null,
+    campus: CAMPUS_NAME,
+    hostelGate: 'Hostel Gate 2',
+    verifiedStudentId: true,
+    collegeIdCode: 'ME24B0519',
+    budget: 60,
+    maxBudget: 75,
+    preferredDishIds: ['dish_biryani', 'dish_burger_fries', 'dish_noodles'],
+    openToSharing: true,
+    vegOnly: false,
+    availableWindows: ['8:30 PM', '9:30 PM', '11:00 PM'],
+    rating: 4.7,
+    completedSplits: 7,
+    maskedPhone: '+91 80XXXX6374',
+    upiHandle: 'rohan.m@ybl',
+    avatarInitials: 'RM',
+    avatarColor: '#3B82F6',
+    bio: 'Open to sharing combos • 6 min walk from Gate 1',
+  },
+  {
+    id: 'stu_ananya',
+    name: 'Ananya Verma',
+    role: 'student',
+    personaKey: null,
+    campus: CAMPUS_NAME,
+    hostelGate: 'Library Circle',
+    verifiedStudentId: true,
+    collegeIdCode: 'CH22B0311',
+    budget: 65,
+    maxBudget: 80,
+    preferredDishIds: ['dish_paneer', 'dish_noodles', 'dish_dosa'],
+    openToSharing: true,
+    vegOnly: true,
+    availableWindows: ['Now', '8:30 PM', '9:30 PM'],
+    rating: 4.88,
+    completedSplits: 9,
+    maskedPhone: '+91 80XXXX7742',
+    upiHandle: 'ananya.v@oksbi',
+    avatarInitials: 'AV',
+    avatarColor: '#8B5CF6',
+    bio: 'Veg only • Prefers paneer meals & Library Circle drops',
+  },
+  {
+    id: 'stu_kabir',
+    name: 'Kabir Joshi',
+    role: 'student',
+    personaKey: null,
+    campus: CAMPUS_NAME,
+    hostelGate: 'Hostel Gate 1',
+    verifiedStudentId: true,
+    collegeIdCode: 'EC24B0912',
+    budget: 45,
+    maxBudget: 60,
+    preferredDishIds: ['dish_noodles', 'dish_burger_fries', 'dish_momos'],
+    openToSharing: true,
+    vegOnly: true,
+    availableWindows: ['Now', '9:30 PM', '11:00 PM'],
+    rating: 4.6,
+    completedSplits: 5,
+    maskedPhone: '+91 80XXXX5509',
+    upiHandle: 'kabir.j@paytm',
+    avatarInitials: 'KJ',
+    avatarColor: '#F59E0B',
+    bio: 'Late-night study snacks • Hostel Gate 1 regular',
+  },
+  {
+    id: 'stu_meera',
+    name: 'Meera Kulkarni',
+    role: 'student',
+    personaKey: null,
+    campus: CAMPUS_NAME,
+    hostelGate: 'Library Circle',
+    verifiedStudentId: true,
+    collegeIdCode: 'BT23B0204',
+    budget: 70,
+    maxBudget: 85,
+    preferredDishIds: ['dish_paneer', 'dish_dosa'],
+    openToSharing: true,
+    vegOnly: false,
+    availableWindows: ['8:30 PM', '9:30 PM'],
+    rating: 4.82,
+    completedSplits: 8,
+    maskedPhone: '+91 80XXXX9183',
+    upiHandle: 'meera.k@okicici',
+    avatarInitials: 'MK',
+    avatarColor: '#EC4899',
+    bio: 'Flexible on dish & timing • Verified student host',
+  },
+];
+
+export const SEED_DISHES = [
+  {
+    id: 'dish_biryani',
+    name: 'Chicken Dum Biryani',
+    restaurant: 'Biryani Blues • Campus Road',
+    cuisine: 'Hyderabadi • Rice',
+    price: 120,
+    veg: false,
+    splitFriendly: true,
+    rating: 4.6,
+    prepTimeMins: 22,
+    portionNote: 'Generous 550g handi • easily feeds 2',
+    recommendedMinShare: 50,
+    recommendedMaxShare: 60,
+    tags: ['Bestseller', '2-way ideal', 'Same dish'],
+    artKey: 'biryani',
+  },
+  {
+    id: 'dish_paneer',
+    name: 'Paneer Butter Masala + 2 Roti',
+    restaurant: 'Punjabi Tadka Kitchen',
+    cuisine: 'North Indian • Combo',
+    price: 140,
+    veg: true,
+    splitFriendly: true,
+    rating: 4.5,
+    prepTimeMins: 24,
+    portionNote: 'Rich gravy box + 2 butter rotis • Veg only',
+    recommendedMinShare: 60,
+    recommendedMaxShare: 70,
+    tags: ['Veg only', 'Combo', 'High value'],
+    artKey: 'paneer',
+  },
+  {
+    id: 'dish_noodles',
+    name: 'Veg Hakka Noodles',
+    restaurant: 'Wok Express Campus',
+    cuisine: 'Indo-Chinese',
+    price: 90,
+    veg: true,
+    splitFriendly: true,
+    rating: 4.3,
+    prepTimeMins: 16,
+    portionNote: 'Large wok box • crisp veggies & chilli oil',
+    recommendedMinShare: 40,
+    recommendedMaxShare: 50,
+    tags: ['Veg only', 'Under ₹50 split', 'Quick'],
+    artKey: 'noodles',
+  },
+  {
+    id: 'dish_burger_fries',
+    name: 'Peri Peri Fries + Burger',
+    restaurant: 'Burger Singh Express',
+    cuisine: 'Burgers • Snacks',
+    price: 110,
+    veg: false,
+    splitFriendly: true,
+    rating: 4.4,
+    prepTimeMins: 18,
+    portionNote: 'Crispy burger + large peri-peri fries box',
+    recommendedMinShare: 50,
+    recommendedMaxShare: 60,
+    tags: ['Open to split combo', 'Late night'],
+    artKey: 'burger',
+  },
+  {
+    id: 'dish_momos',
+    name: 'Tandoori Paneer Momos (8 pcs)',
+    restaurant: 'Wow! Momo Point',
+    cuisine: 'Momos • Street Food',
+    price: 130,
+    veg: true,
+    splitFriendly: true,
+    rating: 4.5,
+    prepTimeMins: 15,
+    portionNote: '4 pieces each with mint & red chutney',
+    recommendedMinShare: 60,
+    recommendedMaxShare: 70,
+    tags: ['Veg only', 'Easy 4+4 split'],
+    artKey: 'momos',
+  },
+  {
+    id: 'dish_dosa',
+    name: 'Masala Dosa & Idli Duo Box',
+    restaurant: 'Dakshin Tiffin House',
+    cuisine: 'South Indian',
+    price: 100,
+    veg: true,
+    splitFriendly: true,
+    rating: 4.6,
+    prepTimeMins: 14,
+    portionNote: '1 crisp masala dosa + 2 idlis, sambar & chutneys',
+    recommendedMinShare: 45,
+    recommendedMaxShare: 55,
+    tags: ['Veg only', 'Open to split combo', 'Fast'],
+    artKey: 'dosa',
+  },
+];
+
+function buildHistoricalCost(dishPrice, bookerShare) {
+  const gst = Math.round(dishPrice * 0.1);
+  const deliveryFee = 20;
+  const total = dishPrice + gst + deliveryFee;
+  const ratio = bookerShare / dishPrice;
+  const bookerGst = Math.round(gst * ratio);
+  const bookerDelivery = Math.round(deliveryFee * ratio);
+  const bookerTotal = bookerShare + bookerGst + bookerDelivery;
+  const joinerShare = dishPrice - bookerShare;
+  const joinerGst = gst - bookerGst;
+  const joinerDelivery = deliveryFee - bookerDelivery;
+  const joinerTotal = total - bookerTotal;
+  return {
+    dishPrice,
+    gstAndCharges: gst,
+    deliveryFee,
+    total,
+    bookerPercent: Math.round(ratio * 100),
+    joinerPercent: 100 - Math.round(ratio * 100),
+    booker: { dishShare: bookerShare, gstShare: bookerGst, deliveryShare: bookerDelivery, total: bookerTotal },
+    joiner: { dishShare: joinerShare, gstShare: joinerGst, deliveryShare: joinerDelivery, total: joinerTotal },
+  };
+}
+
+export function buildHistoricalData() {
+  const now = Date.now();
+  const h = (hrsAgo) => new Date(now - hrsAgo * 3600 * 1000).toISOString();
+
+  const items = [
+    {
+      reqId: 'SPL-HIST-101',
+      orderId: 'ORD-SPL-801',
+      dish: SEED_DISHES[1], // Paneer 140
+      booker: SEED_USERS[3], // Ananya
+      joiner: SEED_USERS[5], // Meera
+      bookerShare: 70,
+      pickupPoint: 'Library Circle',
+      timeWindow: '8:30 PM',
+      hrsAgo: 26,
+      otpA: '2941',
+      otpB: '8154',
+    },
+    {
+      reqId: 'SPL-HIST-102',
+      orderId: 'ORD-SPL-802',
+      dish: SEED_DISHES[0], // Biryani 120
+      booker: SEED_USERS[0], // Aarav
+      joiner: SEED_USERS[2], // Rohan
+      bookerShare: 60,
+      pickupPoint: 'Hostel Gate 1',
+      timeWindow: '9:30 PM',
+      hrsAgo: 18,
+      otpA: '6102',
+      otpB: '4498',
+    },
+    {
+      reqId: 'SPL-HIST-103',
+      orderId: 'ORD-SPL-803',
+      dish: SEED_DISHES[2], // Noodles 90
+      booker: SEED_USERS[4], // Kabir
+      joiner: SEED_USERS[1], // Priya
+      bookerShare: 45,
+      pickupPoint: 'Hostel Gate 1',
+      timeWindow: '11:00 PM',
+      hrsAgo: 5,
+      otpA: '3379',
+      otpB: '9021',
+    },
+  ];
+
+  const requests = items.map((item) => {
+    const cost = buildHistoricalCost(item.dish.price, item.bookerShare);
+    const ts = h(item.hrsAgo);
+    return {
+      id: item.reqId,
+      state: 'COMPLETED',
+      bookerId: item.booker.id,
+      bookerName: item.booker.name,
+      joinerId: item.joiner.id,
+      joinerName: item.joiner.name,
+      dishId: item.dish.id,
+      dishName: item.dish.name,
+      dishPrice: item.dish.price,
+      restaurant: item.dish.restaurant,
+      bookerShare: item.bookerShare,
+      joinerShare: item.dish.price - item.bookerShare,
+      pickupPoint: item.pickupPoint,
+      timeWindow: item.timeWindow,
+      preferences: ['Same dish'],
+      campus: CAMPUS_NAME,
+      lockKey: `split:lock:${item.reqId}`,
+      lockExpiresAt: ts,
+      idempotencyOrderKey: `idem:order:${item.reqId}`,
+      rejectedJoinerIds: [],
+      maskedCallLog: [],
+      costBreakdown: cost,
+      orderId: item.orderId,
+      reopenCount: 0,
+      isHistorical: true,
+      auditLog: [
+        { at: ts, from: null, to: 'POSTED', actor: item.booker.name, note: 'Historical split posted' },
+        { at: ts, from: 'POSTED', to: 'COMPLETED', actor: 'System', note: 'Dual OTP verified at campus gate' },
+      ],
+    };
+  });
+
+  const orders = items.map((item) => {
+    const cost = buildHistoricalCost(item.dish.price, item.bookerShare);
+    const placedAt = h(item.hrsAgo);
+    const completedAt = h(item.hrsAgo - 0.5);
+    return {
+      id: item.orderId,
+      requestId: item.reqId,
+      swiggyOrderRef: `SWG-${item.orderId.slice(-3)}774`,
+      idempotencyKey: `idem:order:${item.reqId}`,
+      dishId: item.dish.id,
+      dishName: item.dish.name,
+      restaurant: item.dish.restaurant,
+      campus: CAMPUS_NAME,
+      pickupPoint: item.pickupPoint,
+      timeWindow: item.timeWindow,
+      riderName: 'Ravi Kumar',
+      riderVehicle: 'TVS iQube Electric • KA-01-EQ-4418',
+      riderMaskedPhone: '+91 80XXXX1192',
+      deliveryStage: 'COMPLETED',
+      stageHistory: [
+        { stage: 'CONFIRMED', at: placedAt },
+        { stage: 'PREPARING', at: placedAt },
+        { stage: 'RIDER_ASSIGNED', at: placedAt },
+        { stage: 'OUT_FOR_DELIVERY', at: placedAt },
+        { stage: 'AT_PICKUP_POINT', at: completedAt },
+        { stage: 'COMPLETED', at: completedAt },
+      ],
+      totalAmount: cost.total,
+      costBreakdown: cost,
+      booker: {
+        id: item.booker.id,
+        name: item.booker.name,
+        share: cost.booker.total,
+        otp: item.otpA,
+        collected: true,
+        collectedAt: completedAt,
+        upiApp: 'GPay',
+      },
+      joiner: {
+        id: item.joiner.id,
+        name: item.joiner.name,
+        share: cost.joiner.total,
+        otp: item.otpB,
+        collected: true,
+        collectedAt: completedAt,
+        upiApp: 'PhonePe',
+      },
+      gracePeriodStartedAt: null,
+      gracePeriodEndsAt: null,
+      gracePeriodExpired: false,
+      soloCollectedBy: null,
+      extraDeliveryCost: 0,
+      isHistorical: true,
+      placedAt,
+      completedAt,
+      auditLog: [
+        { at: placedAt, from: 'BOTH_PAID_LOCKED', to: 'ORDER_PLACED', actor: 'MCP', note: 'Order confirmed idempotently' },
+        { at: completedAt, from: 'OUT_FOR_DELIVERY', to: 'COMPLETED', actor: 'Ravi Kumar', note: 'Both student OTPs verified' },
+      ],
+    };
+  });
+
+  const mcpLogs = [
+    {
+      id: 'mcp_seed_1',
+      requestId: 'SPL-HIST-103',
+      tool: 'mcp.food.searchDishes',
+      input: { campus: CAMPUS_NAME, query: 'Veg Hakka Noodles', maxBudget: 50 },
+      output: { matchedCount: 1, topDish: 'Veg Hakka Noodles', price: 90 },
+      latencyMs: 68,
+      status: 'OK',
+      timestamp: h(5),
+    },
+    {
+      id: 'mcp_seed_2',
+      requestId: 'SPL-HIST-103',
+      tool: 'mcp.groupCart.consolidateAndSplitFees',
+      input: { dishPrice: 90, bookerShare: 45, joinerShare: 45 },
+      output: { total: 119, bookerTotal: 60, joinerTotal: 59, extraDeliveryCost: 0 },
+      latencyMs: 42,
+      status: 'OK',
+      timestamp: h(4.9),
+    },
+    {
+      id: 'mcp_seed_3',
+      requestId: 'SPL-HIST-103',
+      tool: 'mcp.order.confirmOrderIdempotent',
+      input: { idempotencyKey: 'idem:order:SPL-HIST-103', total: 119 },
+      output: { swiggyOrderRef: 'SWG-803774', singleDrop: true, status: 'CONFIRMED' },
+      latencyMs: 91,
+      status: 'OK',
+      timestamp: h(4.8),
+    },
+  ];
+
+  return { requests, orders, mcpLogs };
+}

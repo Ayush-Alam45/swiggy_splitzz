@@ -1,0 +1,18 @@
+{
+  "name": "swiggy-splitz",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Swiggy Splitz by Team Zestack — AI-matched campus split-order prototype (Food for Thought 2.0)",
+  "scripts": {
+    "install:all": "npm install && npm --prefix server install && npm --prefix client install",
+    "dev": "concurrently -n API,WEB -c \"#FC8019,#1BA672\" \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "seed": "npm --prefix server run seed",
+    "build": "npm --prefix client run build",
+    "start": "npm --prefix server start"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
