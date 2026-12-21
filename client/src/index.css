@@ -2,6 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
+
+.fixed.bottom-6.right-6,
+button[aria-label*="MCP"],
+[class*="fixed"][class*="bottom"][class*="right"] {
+  display: none !important;
+}
+
 @layer base {
   html {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
@@ -14,6 +21,8 @@
     font-family: 'Poppins', 'Inter', system-ui, sans-serif;
   }
 }
+
+
 
 /* Swiggy-branded custom range slider */
 input[type='range'].splitz-slider {
