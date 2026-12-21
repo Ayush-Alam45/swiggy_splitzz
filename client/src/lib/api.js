@@ -1,3 +1,4 @@
+// client/src/lib/api.js
 async function request(path, options = {}) {
   const res = await fetch(path, {
     headers: {
@@ -35,6 +36,24 @@ export const api = {
     request(`/api/splits/${requestId}/matches/${matchId}/accept`, { method: 'POST' }),
   rejectMatch: (requestId, matchId) =>
     request(`/api/splits/${requestId}/matches/${matchId}/reject`, { method: 'POST' }),
+
+  /**
+   * Production endpoint for the joiner's accept.
+   * Returns null if the backend doesn't implement it yet (404/405),
+   * so the caller can fall back to the local BroadcastChannel path.
+   */
+  joinerAccept: async (requestId, matchId) => {
+    try {
+      return await request(`/api/splits/${requestId}/joiner-accept`, {
+        method: 'POST',
+        body: JSON.stringify({ matchId }),
+      });
+    } catch (err) {
+      if (err?.status === 404 || err?.status === 405) return null;
+      throw err;
+    }
+  },
+
   logMaskedCall: (requestId, payload) =>
     request(`/api/splits/${requestId}/masked-call`, {
       method: 'POST',

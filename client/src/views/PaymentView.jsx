@@ -1,3 +1,4 @@
+// client/src/views/PaymentView.jsx
 import React, { useState } from 'react';
 import {
   ShieldCheck,
@@ -12,6 +13,7 @@ import {
   Receipt,
   Sparkles,
   ArrowRight,
+  Eye,
 } from 'lucide-react';
 import { StatusBadge } from '../components/StatusBadge';
 import { formatCountdown, formatINR } from '../lib/format';
@@ -22,19 +24,26 @@ const UPI_APPS = [
   { id: 'Paytm', label: 'Paytm UPI', dot: 'bg-sky-500' },
 ];
 
+function firstMatch(fullName, typed) {
+  if (!fullName || !typed) return false;
+  const a = String(fullName).trim().toLowerCase().split(/\s+/)[0];
+  const b = String(typed).trim().toLowerCase().split(/\s+/)[0];
+  return a === b;
+}
+
 export function PaymentView({
   request,
   payments,
   tickOffset,
   persona,
+  myName,
   loading,
   onPay,
   onReopen,
   onGoToOrder,
   onTestIdempotency,
 }) {
-  const [upiA, setUpiA] = useState('GPay');
-  const [upiB, setUpiB] = useState('PhonePe');
+  const [myUpi, setMyUpi] = useState('GPay');
   const [simulateFail, setSimulateFail] = useState(false);
 
   if (!request || !request.costBreakdown) {
@@ -54,11 +63,45 @@ export function PaymentView({
   const joinerPay = payments.find((p) => p.role === 'joiner');
   const remainingTtl = Math.max(0, (request.lockTtlSeconds || 0) - tickOffset);
   const failedState = request.state === 'PAYMENT_FAILED_REFUNDED';
-  const orderPlaced = ['ORDER_PLACED', 'OUT_FOR_DELIVERY', 'COMPLETED'].includes(request.state);
+  const orderPlaced = ['ORDER_PLACED', 'OUT_FOR_DELIVERY', 'COMPLETED'].includes(
+    request.state
+  );
+
+  // ─── Identity resolution ───
+  const typed = (myName || '').trim();
+  const bookerName = request.bookerName || bookerPay?.userName || '';
+  const joinerName = request.joinerName || joinerPay?.userName || '';
+
+  let isBooker;
+  if (typed) {
+    const mB = firstMatch(bookerName, typed);
+    const mJ = firstMatch(joinerName, typed);
+    if (mJ && !mB) isBooker = false;
+    else isBooker = true;
+  } else {
+    isBooker = persona !== 'joiner';
+  }
+
+  const myRole = isBooker ? 'booker' : 'joiner';
+  const myPayment = isBooker ? bookerPay : joinerPay;
+  const otherPayment = isBooker ? joinerPay : bookerPay;
+  const myAmount = isBooker ? cost.booker.total : cost.joiner.total;
+  const otherAmount = isBooker ? cost.joiner.total : cost.booker.total;
+  const myLabel = isBooker ? 'Student A • Booker' : 'Student B • Joiner';
+  const otherLabel = isBooker ? 'Student B • Joiner' : 'Student A • Booker';
+  const myNameOnPay = myPayment?.userName || (isBooker ? bookerName : joinerName) || myName || 'Student';
+  const otherNameOnPay =
+    otherPayment?.userName || (isBooker ? joinerName : bookerName) || 'Partner';
+
+  const myPaid = myPayment?.status === 'SUCCESS';
+
+  const handlePayMine = () => {
+    onPay(myRole, myUpi, simulateFail);
+  };
 
   return (
     <div className="space-y-5 animate-slide-up">
-      {/* Top Banner */}
+      {/* Top banner */}
       <div className="rounded-3xl border border-swiggy-border bg-white p-5 shadow-soft flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -74,12 +117,18 @@ export function PaymentView({
             <span className="rounded-full bg-swiggy-cream px-2.5 py-1 text-[11px] font-semibold text-swiggy-charcoal">
               Pay-First Escrow Lock
             </span>
+            {myName ? (
+              <span className="rounded-full bg-swiggy-charcoal px-2.5 py-1 text-[11px] font-semibold text-white">
+                You: {myName} · {isBooker ? 'Student A' : 'Student B'}
+              </span>
+            ) : null}
           </div>
           <h2 className="mt-2 font-display text-xl font-extrabold text-swiggy-charcoal">
-            Dual Proportional Checkout • {request.dishName}
+            Pay Your Share • {request.dishName}
           </h2>
           <p className="mt-1 text-xs text-swiggy-muted">
-            Order is placed with <strong>{request.restaurant}</strong> ONLY after both upfront UPI payments succeed.
+            Order is placed with <strong>{request.restaurant}</strong> ONLY after both upfront
+            UPI payments succeed. You can only pay your own share.
           </p>
         </div>
 
@@ -96,7 +145,7 @@ export function PaymentView({
         </div>
       </div>
 
-      {/* Failure / Auto-Refund Recovery Banner */}
+      {/* Failure banner */}
       {failedState ? (
         <div className="rounded-3xl border border-red-200 bg-red-50/90 p-5 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="flex items-start gap-3">
@@ -106,7 +155,9 @@ export function PaymentView({
                 Payment Failed — Automatic Refund &amp; Safe Reopen Triggered
               </h3>
               <p className="mt-1 text-xs text-red-800/85 leading-relaxed">
-                No order was placed with the restaurant. Any captured payment has been automatically refunded via mock escrow, and the Redis joiner lock was safely released.
+                No order was placed with the restaurant. Any captured payment has been
+                automatically refunded via mock escrow, and the Redis joiner lock was safely
+                released.
               </p>
             </div>
           </div>
@@ -134,7 +185,7 @@ export function PaymentView({
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-12">
-        {/* Left: Exact Proportional Bill Breakdown */}
+        {/* Left: Bill breakdown */}
         <section className="lg:col-span-5 rounded-3xl border border-swiggy-border bg-white p-5 shadow-card space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="font-display text-base font-bold text-swiggy-charcoal flex items-center gap-2">
@@ -165,7 +216,7 @@ export function PaymentView({
             </div>
           </div>
 
-          {/* Visual Proportional Split Bar */}
+          {/* Proportional split bar */}
           <div className="space-y-2">
             <p className="text-xs font-bold text-swiggy-charcoal">
               Proportional Split by Share
@@ -181,32 +232,48 @@ export function PaymentView({
               />
             </div>
             <div className="grid grid-cols-2 gap-2.5 text-xs pt-1">
-              <div className="rounded-2xl bg-swiggy-orangeLight/70 p-3">
+              <div
+                className={`rounded-2xl p-3 ${
+                  isBooker
+                    ? 'bg-swiggy-orangeLight/70 ring-2 ring-swiggy-orange/30'
+                    : 'bg-swiggy-orangeLight/40'
+                }`}
+              >
                 <span className="text-[10px] font-bold uppercase text-swiggy-orangeDark">
-                  Student A • {cost.bookerPercent}%
+                  Student A • {cost.bookerPercent}% {isBooker ? '· You' : ''}
                 </span>
                 <p className="font-display text-lg font-extrabold text-swiggy-charcoal mt-0.5">
                   {formatINR(cost.booker.total)}
                 </p>
                 <p className="text-[10px] text-swiggy-muted leading-snug">
-                  Dish {formatINR(cost.booker.dishShare)} + GST {formatINR(cost.booker.gstShare)} + Del {formatINR(cost.booker.deliveryShare)}
+                  Dish {formatINR(cost.booker.dishShare)} + GST{' '}
+                  {formatINR(cost.booker.gstShare)} + Del{' '}
+                  {formatINR(cost.booker.deliveryShare)}
                 </p>
               </div>
-              <div className="rounded-2xl bg-emerald-50/75 p-3">
+              <div
+                className={`rounded-2xl p-3 ${
+                  !isBooker
+                    ? 'bg-emerald-50/75 ring-2 ring-swiggy-success/30'
+                    : 'bg-emerald-50/50'
+                }`}
+              >
                 <span className="text-[10px] font-bold uppercase text-swiggy-success">
-                  Student B • {cost.joinerPercent}%
+                  Student B • {cost.joinerPercent}% {!isBooker ? '· You' : ''}
                 </span>
                 <p className="font-display text-lg font-extrabold text-swiggy-charcoal mt-0.5">
                   {formatINR(cost.joiner.total)}
                 </p>
                 <p className="text-[10px] text-swiggy-muted leading-snug">
-                  Dish {formatINR(cost.joiner.dishShare)} + GST {formatINR(cost.joiner.gstShare)} + Del {formatINR(cost.joiner.deliveryShare)}
+                  Dish {formatINR(cost.joiner.dishShare)} + GST{' '}
+                  {formatINR(cost.joiner.gstShare)} + Del{' '}
+                  {formatINR(cost.joiner.deliveryShare)}
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Redis Idempotency Key Metadata */}
+          {/* Idempotency key */}
           <div className="rounded-2xl bg-[#161925] p-3.5 text-white space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-orange-300">
@@ -232,15 +299,16 @@ export function PaymentView({
           </div>
         </section>
 
-        {/* Right: Dual UPI Payment Cards */}
+        {/* Right: My payment (active) + partner status (read-only) */}
         <section className="lg:col-span-7 space-y-4">
           {/* Simulate Failure Toggle Bar */}
-          {!orderPlaced && !failedState ? (
+          {!orderPlaced && !failedState && !myPaid ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3">
               <div className="flex items-center gap-2 text-xs text-amber-900">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-swiggy-warning" />
                 <span>
-                  <strong>Demo Safeguard Toggle:</strong> Simulate a declined UPI payment to prove automatic refund &amp; reopen.
+                  <strong>Demo Safeguard Toggle:</strong> Simulate a declined UPI payment to
+                  prove automatic refund &amp; reopen.
                 </span>
               </div>
               <button
@@ -261,33 +329,29 @@ export function PaymentView({
             </div>
           ) : null}
 
+          {/* Grid: MY card (active) + PARTNER card (read-only) */}
           <div className="grid gap-4 sm:grid-cols-2">
-            {/* Student A Payment Card */}
-            <PayCard
-              title="Student A • Booker"
-              payment={bookerPay}
-              amount={cost.booker.total}
-              selectedUpi={upiA}
-              onSelectUpi={setUpiA}
-              highlighted={persona === 'booker'}
-              accent="orange"
+            {/* MY PAY CARD — active, controllable */}
+            <ActivePayCard
+              title={`${myLabel} · You`}
+              userName={myNameOnPay}
+              payment={myPayment}
+              amount={myAmount}
+              selectedUpi={myUpi}
+              onSelectUpi={setMyUpi}
+              accent={isBooker ? 'orange' : 'green'}
               disabled={loading || failedState || orderPlaced}
               simulateFail={simulateFail}
-              onPay={() => onPay('booker', upiA, simulateFail)}
+              onPay={handlePayMine}
             />
 
-            {/* Student B Payment Card */}
-            <PayCard
-              title="Student B • Joiner"
-              payment={joinerPay}
-              amount={cost.joiner.total}
-              selectedUpi={upiB}
-              onSelectUpi={setUpiB}
-              highlighted={persona === 'joiner'}
-              accent="green"
-              disabled={loading || failedState || orderPlaced}
-              simulateFail={simulateFail}
-              onPay={() => onPay('joiner', upiB, simulateFail)}
+            {/* PARTNER CARD — read-only status view */}
+            <PartnerStatusCard
+              title={otherLabel}
+              userName={otherNameOnPay}
+              payment={otherPayment}
+              amount={otherAmount}
+              accent={isBooker ? 'green' : 'orange'}
             />
           </div>
 
@@ -300,7 +364,10 @@ export function PaymentView({
                     Both Payments Locked • Single Order Placed!
                   </h3>
                   <p className="text-xs text-white/85 mt-0.5">
-                    <code className="font-mono">mcp.order.confirmOrderIdempotent</code> confirmed your single restaurant order and issued dual OTPs.
+                    <code className="font-mono">
+                      mcp.order.confirmOrderIdempotent
+                    </code>{' '}
+                    confirmed your single restaurant order and issued dual OTPs.
                   </p>
                 </div>
               </div>
@@ -317,7 +384,10 @@ export function PaymentView({
             <div className="flex items-center justify-between rounded-2xl border border-swiggy-border bg-white px-4 py-3 text-xs text-swiggy-muted">
               <span className="inline-flex items-center gap-1.5">
                 <Lock className="h-3.5 w-3.5 text-swiggy-orange" />
-                Payments are verified through <code className="font-mono text-[11px] text-swiggy-charcoal">mcp.upi.checkPaymentStatus</code>
+                Payments are verified through{' '}
+                <code className="font-mono text-[11px] text-swiggy-charcoal">
+                  mcp.upi.checkPaymentStatus
+                </code>
               </span>
               <span className="inline-flex items-center gap-1 font-semibold text-swiggy-success">
                 <ShieldCheck className="h-3.5 w-3.5" />
@@ -331,13 +401,17 @@ export function PaymentView({
   );
 }
 
-function PayCard({
+/* ─────────────────────────────────────────────────────────────
+   ActivePayCard — the logged-in student's own card.
+   Full controls: UPI picker, Pay button, failure simulation.
+   ───────────────────────────────────────────────────────────── */
+function ActivePayCard({
   title,
+  userName,
   payment,
   amount,
   selectedUpi,
   onSelectUpi,
-  highlighted,
   accent,
   disabled,
   simulateFail,
@@ -349,35 +423,35 @@ function PayCard({
   const isFailed = status === 'FAILED';
 
   const borderTone = isPaid
-    ? 'border-swiggy-success ring-2 ring-swiggy-success/20'
-    : highlighted
-    ? accent === 'orange'
-      ? 'border-swiggy-orange ring-2 ring-swiggy-orange/25'
-      : 'border-swiggy-success ring-2 ring-swiggy-success/25'
-    : 'border-swiggy-border';
+    ? 'border-swiggy-success ring-2 ring-swiggy-success/25'
+    : accent === 'orange'
+    ? 'border-swiggy-orange ring-2 ring-swiggy-orange/25'
+    : 'border-swiggy-success ring-2 ring-swiggy-success/25';
 
   return (
-    <div className={`flex flex-col rounded-3xl border bg-white p-5 shadow-soft transition ${borderTone}`}>
+    <div
+      className={`flex flex-col rounded-3xl border bg-white p-5 shadow-soft transition ${borderTone}`}
+    >
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider text-swiggy-muted">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-swiggy-orangeDark">
             {title}
           </p>
           <h3 className="mt-0.5 font-display text-base font-bold text-swiggy-charcoal">
-            {payment?.userName || 'Student'}
+            {userName}
           </h3>
         </div>
         <StatusBadge state={status} />
       </div>
 
       <div className="mt-4 rounded-2xl bg-swiggy-cream px-3.5 py-3 flex items-center justify-between">
-        <span className="text-xs font-medium text-swiggy-muted">Payable Total</span>
+        <span className="text-xs font-medium text-swiggy-muted">You Pay</span>
         <span className="font-display text-2xl font-extrabold text-swiggy-charcoal">
           {formatINR(amount)}
         </span>
       </div>
 
-      {/* UPI Provider Selector */}
+      {/* UPI selector */}
       <div className="mt-4 space-y-2">
         <p className="text-[11px] font-semibold text-swiggy-muted">Choose UPI App</p>
         <div className="grid grid-cols-3 gap-1.5">
@@ -403,22 +477,25 @@ function PayCard({
         </div>
       </div>
 
-      {/* Idempotency key pill */}
       {payment?.idempotencyKey ? (
-        <p className="mt-3 truncate rounded-lg bg-slate-50 px-2.5 py-1.5 font-mono text-[10px] text-slate-600" title={payment.idempotencyKey}>
+        <p
+          className="mt-3 truncate rounded-lg bg-slate-50 px-2.5 py-1.5 font-mono text-[10px] text-slate-600"
+          title={payment.idempotencyKey}
+        >
           key: {payment.idempotencyKey}
         </p>
       ) : null}
 
-      {/* Outcome details */}
       {isPaid && payment?.upiRef ? (
         <div className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-[11px] font-medium text-emerald-800">
-          ✓ Paid via {payment.upiApp} • Ref <span className="font-mono">{payment.upiRef}</span>
+          ✓ You paid via {payment.upiApp} • Ref{' '}
+          <span className="font-mono">{payment.upiRef}</span>
         </div>
       ) : null}
       {isRefunded && payment?.refundRef ? (
         <div className="mt-3 rounded-xl bg-blue-50 px-3 py-2 text-[11px] font-medium text-blue-800">
-          ↩ Auto-refunded {formatINR(payment.amount)} • Ref <span className="font-mono">{payment.refundRef}</span>
+          ↩ Auto-refunded {formatINR(payment.amount)} • Ref{' '}
+          <span className="font-mono">{payment.refundRef}</span>
         </div>
       ) : null}
       {isFailed ? (
@@ -458,6 +535,120 @@ function PayCard({
           </>
         )}
       </button>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────
+   PartnerStatusCard — read-only view of the other student.
+   No UPI selector, no Pay button — just status.
+   ───────────────────────────────────────────────────────────── */
+function PartnerStatusCard({ title, userName, payment, amount, accent }) {
+  const status = payment?.status || 'PENDING';
+  const isPaid = status === 'SUCCESS';
+  const isRefunded = status === 'REFUNDED';
+  const isFailed = status === 'FAILED';
+  const isPending = !isPaid && !isFailed && !isRefunded;
+
+  const ring = isPaid
+    ? 'border-swiggy-success bg-emerald-50/40'
+    : isFailed
+    ? 'border-red-200 bg-red-50/40'
+    : isRefunded
+    ? 'border-blue-200 bg-blue-50/40'
+    : 'border-swiggy-border bg-white';
+
+  return (
+    <div
+      className={`flex flex-col rounded-3xl border p-5 shadow-soft transition ${ring}`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-swiggy-muted flex items-center gap-1">
+            <Eye className="h-3 w-3" />
+            {title} · Read only
+          </p>
+          <h3 className="mt-0.5 font-display text-base font-bold text-swiggy-charcoal">
+            {userName}
+          </h3>
+        </div>
+        <StatusBadge state={status} />
+      </div>
+
+      <div className="mt-4 rounded-2xl bg-swiggy-cream px-3.5 py-3 flex items-center justify-between">
+        <span className="text-xs font-medium text-swiggy-muted">Their Share</span>
+        <span className="font-display text-2xl font-extrabold text-swiggy-charcoal">
+          {formatINR(amount)}
+        </span>
+      </div>
+
+      {/* Status message — clear, non-interactive */}
+      {isPending ? (
+        <div className="mt-4 rounded-2xl border border-dashed border-amber-200 bg-amber-50/70 px-3.5 py-3">
+          <p className="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-800">
+            <Clock className="h-3.5 w-3.5" />
+            Waiting for {userName} to pay…
+          </p>
+          <p className="mt-1 text-[11px] text-amber-800/80 leading-snug">
+            You can't pay on their behalf. They'll be notified in their own app to complete
+            their share.
+          </p>
+        </div>
+      ) : null}
+
+      {isPaid ? (
+        <div className="mt-4 rounded-2xl bg-emerald-50 px-3.5 py-3">
+          <p className="inline-flex items-center gap-1.5 text-[11px] font-bold text-swiggy-success">
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            {userName} paid {formatINR(amount)}
+          </p>
+          {payment?.upiApp ? (
+            <p className="mt-1 text-[11px] text-emerald-800/80">
+              via {payment.upiApp}
+              {payment.upiRef ? (
+                <>
+                  {' '}
+                  • Ref <span className="font-mono">{payment.upiRef}</span>
+                </>
+              ) : null}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {isFailed ? (
+        <div className="mt-4 rounded-2xl bg-red-50 px-3.5 py-3">
+          <p className="inline-flex items-center gap-1.5 text-[11px] font-bold text-red-800">
+            <AlertTriangle className="h-3.5 w-3.5" />
+            {userName}'s payment failed
+          </p>
+          <p className="mt-1 text-[11px] text-red-800/80">
+            {payment?.failureReason || 'Payment declined'}
+          </p>
+        </div>
+      ) : null}
+
+      {isRefunded ? (
+        <div className="mt-4 rounded-2xl bg-blue-50 px-3.5 py-3">
+          <p className="inline-flex items-center gap-1.5 text-[11px] font-bold text-blue-800">
+            <RotateCcw className="h-3.5 w-3.5" />
+            {userName}'s payment auto-refunded
+          </p>
+          {payment?.refundRef ? (
+            <p className="mt-1 text-[11px] text-blue-800/80">
+              Ref <span className="font-mono">{payment.refundRef}</span>
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* Locked footer — no controls */}
+      <div className="mt-auto pt-4">
+        <div className="flex items-center justify-center gap-1.5 rounded-xl border border-swiggy-border bg-swiggy-cream/40 px-3 py-2 text-[10px] font-semibold text-swiggy-muted">
+          <Lock className="h-3 w-3" />
+          Only {userName} can pay this share
+        </div>
+      </div>
     </div>
   );
 }

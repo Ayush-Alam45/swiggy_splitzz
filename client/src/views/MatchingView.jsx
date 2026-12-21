@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+// client/src/views/MatchingView.jsx
+import React, { useEffect, useState } from 'react';
 import {
   PhoneCall,
   Check,
@@ -10,23 +11,60 @@ import {
   Lock,
   ArrowLeft,
   Info,
+  ShieldCheck,
+  Users,
+  Loader2,
 } from 'lucide-react';
 import { StatusBadge, VerifiedBadge } from '../components/StatusBadge';
 import { MaskedCallModal } from '../components/MaskedCallModal';
 import { formatCountdown, formatINR } from '../lib/format';
+import { getJoinerAccepted, subscribe as busSubscribe } from '../lib/bus';
+
+function firstMatch(fullName, typed) {
+  if (!fullName || !typed) return false;
+  const a = String(fullName).trim().toLowerCase().split(/\s+/)[0];
+  const b = String(typed).trim().toLowerCase().split(/\s+/)[0];
+  return a === b;
+}
 
 export function MatchingView({
   request,
   matches,
   tickOffset,
   persona,
+  myName,
   loading,
   onAcceptMatch,
   onRejectMatch,
   onMaskedCallComplete,
+  onJoinerAccept,
   onBackToPost,
 }) {
   const [callMatch, setCallMatch] = useState(null);
+  const [joinerAcceptedLocal, setJoinerAcceptedLocal] = useState(false);
+
+  // ── Joiner-accept state (from local flag OR backend state) ──
+  const requestId = request?.id;
+  const stateIsJoinerAccepted = request?.state === 'JOINER_ACCEPTED';
+  const stateIsBookerAccepted = request?.state === 'BOOKER_ACCEPTED';
+  const stateIsPaymentPending = ['PAYMENT_PENDING', 'BOTH_PAID_LOCKED'].includes(request?.state);
+
+  // Read local flag once + subscribe to BroadcastChannel updates
+  useEffect(() => {
+    if (!requestId) return;
+    setJoinerAcceptedLocal(Boolean(getJoinerAccepted(requestId)));
+    const unsub = busSubscribe((msg) => {
+      if (msg?.event === 'joiner_accepted' && msg.payload?.requestId === requestId) {
+        setJoinerAcceptedLocal(true);
+      }
+      if (msg?.event === 'joiner_accept_cleared' && msg.payload?.requestId === requestId) {
+        setJoinerAcceptedLocal(false);
+      }
+    });
+    return unsub;
+  }, [requestId]);
+
+  const joinerAccepted = stateIsJoinerAccepted || joinerAcceptedLocal;
 
   if (!request) {
     return (
@@ -52,9 +90,21 @@ export function MatchingView({
   const activeMatches = matches.filter((m) => m.status !== 'REJECTED');
   const rejectedCount = matches.filter((m) => m.status === 'REJECTED').length;
 
+  // Identity
+  const typed = (myName || '').trim();
+  const isJoinerView =
+    (typed && activeMatches.some((m) => firstMatch(m.joinerName, typed))) ||
+    (!typed && persona === 'joiner');
+  const myMatch = isJoinerView
+    ? activeMatches.find((m) => firstMatch(m.joinerName, typed))
+    : null;
+
+  const acceptedMatch = activeMatches.find((m) => m.status === 'ACCEPTED');
+  const bookerAcceptedSomeone = Boolean(acceptedMatch) || stateIsBookerAccepted;
+
   return (
     <div className="space-y-5 animate-slide-up">
-      {/* Header Summary Card */}
+      {/* Header */}
       <div className="rounded-3xl border border-swiggy-border bg-white p-5 shadow-soft flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -82,7 +132,6 @@ export function MatchingView({
           </p>
         </div>
 
-        {/* Redis Lock Countdown */}
         <div className="flex items-center gap-3 rounded-2xl bg-swiggy-charcoal px-4 py-3 text-white shrink-0">
           <Lock className="h-4 w-4 text-swiggy-orange" />
           <div>
@@ -96,18 +145,24 @@ export function MatchingView({
         </div>
       </div>
 
-      {/* Role Context Tip for Demo Recording */}
-      {persona === 'joiner' ? (
+      {/* Joiner (Priya) context banner */}
+      {isJoinerView && myMatch ? (
         <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 text-xs text-emerald-900">
           <Info className="h-4 w-4 shrink-0 mt-0.5 text-swiggy-success" />
-          <p>
-            <strong>Student B View (Priya):</strong> You appear as the #1 verified match for Aarav’s{' '}
-            {request.dishName} split at {request.pickupPoint}. Switch back to <strong>Student A</strong> to accept or test the masked call!
-          </p>
+          <div>
+            <p className="font-bold">You're the matched Student B — {myMatch.joinerName}</p>
+            <p className="mt-0.5 leading-relaxed">
+              {request.bookerName || 'Student A'} posted this {request.dishName} split at{' '}
+              {request.pickupPoint} and picked you as their top match.{' '}
+              {joinerAccepted
+                ? 'You accepted — waiting for them to pay their share.'
+                : 'Accept to join the split. You will pay your own share after accepting.'}
+            </p>
+          </div>
         </div>
       ) : null}
 
-      {/* Transparency Weight Strip */}
+      {/* Weight strip */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {[
           { label: 'Dish Match', weight: '40%', color: 'bg-swiggy-orange' },
@@ -128,7 +183,7 @@ export function MatchingView({
         ))}
       </div>
 
-      {/* Candidate Cards */}
+      {/* Candidates */}
       {activeMatches.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-swiggy-border bg-white p-10 text-center">
           <p className="font-display text-base font-bold text-swiggy-charcoal">
@@ -149,27 +204,44 @@ export function MatchingView({
         <div className="grid gap-4 md:grid-cols-2">
           {activeMatches.map((match, idx) => {
             const isTop = idx === 0;
-            const callLogged = (request.maskedCallLog || []).some((c) => c.matchId === match.id);
+            const callLogged = (request.maskedCallLog || []).some(
+              (c) => c.matchId === match.id
+            );
             const parts = match.breakdown || {};
             const isAccepted = match.status === 'ACCEPTED';
+            const isMe = isJoinerView && firstMatch(match.joinerName, typed);
+            const someoneAccepted = acceptedMatch && acceptedMatch.id !== match.id;
 
             return (
               <article
                 key={match.id}
                 className={`relative flex flex-col rounded-3xl border bg-white p-5 transition-all ${
-                  isTop
+                  isMe
+                    ? 'border-swiggy-success ring-2 ring-swiggy-success/25 shadow-glow'
+                    : isAccepted
+                    ? 'border-swiggy-success ring-2 ring-swiggy-success/25'
+                    : isTop
                     ? 'border-swiggy-orange shadow-glow ring-1 ring-swiggy-orange/20'
                     : 'border-swiggy-border shadow-soft'
                 }`}
               >
-                {isTop ? (
+                {isMe ? (
+                  <span className="absolute -top-2.5 left-5 inline-flex items-center gap-1 rounded-full bg-swiggy-success px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">
+                    <Users className="h-3 w-3" />
+                    That's you
+                  </span>
+                ) : isAccepted ? (
+                  <span className="absolute -top-2.5 left-5 inline-flex items-center gap-1 rounded-full bg-swiggy-success px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">
+                    <Check className="h-3 w-3" />
+                    Accepted
+                  </span>
+                ) : isTop ? (
                   <span className="absolute -top-2.5 left-5 inline-flex items-center gap-1 rounded-full bg-swiggy-orange px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">
                     <Sparkles className="h-3 w-3" />
                     Best AI Match
                   </span>
                 ) : null}
 
-                {/* Candidate Header */}
                 <div className="flex items-start justify-between gap-3 pt-1">
                   <div className="flex items-start gap-3">
                     <div
@@ -196,8 +268,6 @@ export function MatchingView({
                       </p>
                     </div>
                   </div>
-
-                  {/* Compatibility Ring / Score */}
                   <div className="shrink-0 text-right">
                     <div
                       className={`inline-flex h-14 w-14 flex-col items-center justify-center rounded-2xl border-2 ${
@@ -216,12 +286,10 @@ export function MatchingView({
                   </div>
                 </div>
 
-                {/* Summary Reason */}
                 <p className="mt-3 rounded-xl bg-swiggy-cream px-3 py-2 text-xs font-medium text-swiggy-charcoalSoft">
                   {match.note}
                 </p>
 
-                {/* Transparent Score Breakdown Bars */}
                 <div className="mt-4 space-y-2">
                   {[
                     { key: 'dish', bar: 'bg-swiggy-orange' },
@@ -251,7 +319,6 @@ export function MatchingView({
                   })}
                 </div>
 
-                {/* Masked Call Indicator */}
                 {callLogged ? (
                   <p className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-semibold text-swiggy-success">
                     <Check className="h-3.5 w-3.5" />
@@ -259,41 +326,87 @@ export function MatchingView({
                   </p>
                 ) : null}
 
-                {/* Action Row */}
-                <div className="mt-auto pt-4 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    disabled={loading || isAccepted}
-                    onClick={() => onAcceptMatch(match.id)}
-                    className="flex-1 min-w-[130px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-swiggy-orange px-4 py-2.5 text-xs font-bold text-white shadow-soft transition hover:bg-swiggy-orangeDark disabled:opacity-60"
-                  >
-                    <Check className="h-4 w-4" />
-                    {isAccepted ? 'Accepted' : 'Accept Match'}
-                  </button>
+                {/* ─── Action row ─── */}
+                {isMe ? (
+                  // Joiner view on her own card
+                  <div className="mt-auto pt-4">
+                    {joinerAccepted ? (
+                      <div className="flex items-center justify-center gap-2 rounded-xl bg-emerald-50 px-4 py-2.5 text-xs font-bold text-swiggy-success">
+                        <ShieldCheck className="h-4 w-4" />
+                        You accepted — waiting for {request.bookerName || 'Student A'} to pay
+                      </div>
+                    ) : bookerAcceptedSomeone && acceptedMatch && acceptedMatch.id === match.id ? (
+                      // Booker accepted this joiner → joiner can accept/join
+                      <button
+                        type="button"
+                        disabled={loading}
+                        onClick={() => onJoinerAccept(match.id)}
+                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-swiggy-success px-4 py-2.5 text-xs font-bold text-white shadow-soft transition hover:bg-emerald-700 disabled:opacity-60"
+                      >
+                        {loading ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            Joining…
+                          </>
+                        ) : (
+                          <>
+                            <Check className="h-4 w-4" />
+                            Accept &amp; Join Split
+                          </>
+                        )}
+                      </button>
+                    ) : (
+                      // Booker hasn't accepted yet
+                      <div className="flex items-center justify-center gap-2 rounded-xl bg-amber-50 px-4 py-2.5 text-xs font-bold text-amber-800">
+                        <Clock className="h-4 w-4" />
+                        Waiting for {request.bookerName || 'Student A'} to accept
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  // Booker view (or anyone who isn't the joiner)
+                  <div className="mt-auto pt-4 flex flex-wrap gap-2">
+                    {isAccepted ? (
+                      <div className="flex-1 min-w-[130px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-50 px-4 py-2.5 text-xs font-bold text-swiggy-success">
+                        <CheckCircle2 className="h-4 w-4" />
+                        You accepted · {joinerAccepted ? 'Joiner accepted ✓' : 'Waiting for joiner'}
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={loading || someoneAccepted}
+                        onClick={() => onAcceptMatch(match.id)}
+                        className="flex-1 min-w-[130px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-swiggy-orange px-4 py-2.5 text-xs font-bold text-white shadow-soft transition hover:bg-swiggy-orangeDark disabled:opacity-60"
+                      >
+                        <Check className="h-4 w-4" />
+                        {someoneAccepted ? 'Another match accepted' : 'Accept Match'}
+                      </button>
+                    )}
 
-                  <button
-                    type="button"
-                    disabled={loading}
-                    onClick={() => setCallMatch(match)}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-swiggy-charcoal bg-swiggy-charcoal px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-swiggy-charcoalSoft"
-                  >
-                    <PhoneCall className="h-3.5 w-3.5 text-emerald-400" />
-                    Masked Call
-                  </button>
-
-                  {!isAccepted ? (
                     <button
                       type="button"
                       disabled={loading}
-                      onClick={() => onRejectMatch(match.id)}
-                      className="inline-flex items-center justify-center gap-1 rounded-xl border border-swiggy-border bg-white px-3 py-2.5 text-xs font-semibold text-swiggy-muted transition hover:border-red-200 hover:bg-red-50 hover:text-swiggy-error"
-                      title="Reject match"
+                      onClick={() => setCallMatch(match)}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-swiggy-charcoal bg-swiggy-charcoal px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-swiggy-charcoalSoft"
                     >
-                      <X className="h-4 w-4" />
-                      Reject
+                      <PhoneCall className="h-3.5 w-3.5 text-emerald-400" />
+                      Masked Call
                     </button>
-                  ) : null}
-                </div>
+
+                    {!isAccepted ? (
+                      <button
+                        type="button"
+                        disabled={loading || someoneAccepted}
+                        onClick={() => onRejectMatch(match.id)}
+                        className="inline-flex items-center justify-center gap-1 rounded-xl border border-swiggy-border bg-white px-3 py-2.5 text-xs font-semibold text-swiggy-muted transition hover:border-red-200 hover:bg-red-50 hover:text-swiggy-error disabled:opacity-50"
+                        title="Reject match"
+                      >
+                        <X className="h-4 w-4" />
+                        Reject
+                      </button>
+                    ) : null}
+                  </div>
+                )}
               </article>
             );
           })}
@@ -313,5 +426,24 @@ export function MatchingView({
         }}
       />
     </div>
+  );
+}
+
+// tiny local icon wrapper to avoid extra import when not used elsewhere
+function CheckCircle2({ className }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="10" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
   );
 }

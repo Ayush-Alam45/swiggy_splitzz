@@ -1,171 +1,205 @@
-import React from 'react';
+// client/src/components/Navbar.jsx
+import React, { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
-  Activity,
+  ChevronDown,
+  LogOut,
+  GraduationCap,
+  ChefHat,
   Bike,
+  MapPin,
+  MoreHorizontal,
+  Activity,
   BarChart3,
-  User,
-  Users,
-  Wifi,
   WifiOff,
   Flame,
 } from 'lucide-react';
+import { clearRole, getRole, getName, ROLES } from '../lib/role';
 
-export const PERSONAS = [
-  {
-    key: 'booker',
-    label: 'Student A',
-    sub: 'Aarav • Booker',
-    meta: 'Gate 1 • ₹50',
-    icon: User,
-    color: 'bg-swiggy-orange text-white',
-  },
-  {
-    key: 'joiner',
-    label: 'Student B',
-    sub: 'Priya • Joiner',
-    meta: 'Gate 1 • ₹60',
-    icon: Users,
-    color: 'bg-swiggy-success text-white',
-  },
-  {
-    key: 'rider',
-    label: 'Delivery',
-    sub: 'Ravi • Rider',
-    meta: '1 Drop • Dual OTP',
-    icon: Bike,
-    color: 'bg-blue-600 text-white',
-  },
-  {
-    key: 'ops',
-    label: 'Swiggy Ops',
-    sub: 'Impact Dashboard',
-    meta: 'KPIs & Funnel',
-    icon: BarChart3,
-    color: 'bg-swiggy-charcoal text-white',
-  },
-];
+const ROLE_ICONS = {
+  student: GraduationCap,
+  restaurant: ChefHat,
+  rider: Bike,
+};
 
 export function Navbar({
-  persona,
-  onPersonaChange,
-  mcpCount,
-  lockCount,
+  mcpCount = 0,
+  lockCount = 0,
   onToggleMcp,
   sseConnected,
   campus,
+  onOpenOps,
 }) {
+  const navigate = useNavigate();
+  const roleKey = getRole();
+  const typedName = getName();
+  const roleMeta = roleKey ? ROLES[roleKey] : null;
+  const RoleIcon = roleKey ? ROLE_ICONS[roleKey] : GraduationCap;
+
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDocClick = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false);
+    };
+    const onKey = (e) => e.key === 'Escape' && setMenuOpen(false);
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
+
+  const handleLogout = () => {
+    setMenuOpen(false);
+    clearRole();
+    navigate('/', { replace: true });
+  };
+
+  const handleOpenMcp = () => {
+    setMenuOpen(false);
+    onToggleMcp?.();
+  };
+
+  const handleOpenOps = () => {
+    setMenuOpen(false);
+    onOpenOps?.();
+  };
+
   return (
-    <header className="sticky top-0 z-40 border-b border-swiggy-border/80 bg-white/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl flex-col gap-2.5 px-4 py-3 lg:flex-row lg:items-center lg:justify-between lg:px-6">
-        {/* Brand mark */}
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-swiggy-orange to-[#FF9B42] text-white shadow-glow">
-              <Flame className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="font-display text-lg font-extrabold tracking-tight text-swiggy-charcoal leading-none">
-                  Swiggy <span className="text-swiggy-orange">Splitz</span>
-                </h1>
-                <span className="rounded-full bg-swiggy-orangeLight px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-swiggy-orangeDark">
-                  Team Zestack
-                </span>
-              </div>
-              <p className="mt-0.5 flex items-center gap-1.5 text-[11px] font-medium text-swiggy-muted">
-                <span>{campus || 'IIT Campus North'}</span>
-                <span>•</span>
-                <span className="inline-flex items-center gap-1">
-                  {sseConnected ? (
-                    <>
-                      <Wifi className="h-3 w-3 text-swiggy-success" aria-hidden="true" />
-                      <span className="text-swiggy-success font-semibold">Live</span>
-                    </>
-                  ) : (
-                    <>
-                      <WifiOff className="h-3 w-3 text-swiggy-warning" aria-hidden="true" />
-                      <span className="text-swiggy-warning">Syncing</span>
-                    </>
-                  )}
-                </span>
-              </p>
-            </div>
-          </div>
-
-          {/* Mobile MCP Drawer Button */}
-          <button
-            type="button"
-            onClick={onToggleMcp}
-            className="inline-flex lg:hidden items-center gap-1.5 rounded-xl bg-swiggy-charcoal px-3 py-2 text-xs font-semibold text-white shadow-soft transition hover:bg-swiggy-charcoalSoft"
-          >
-            <Activity className="h-3.5 w-3.5 text-swiggy-orange" aria-hidden="true" />
-            <span>MCP</span>
-            <span className="rounded-full bg-swiggy-orange px-1.5 py-0.5 text-[10px] font-bold text-white">
-              {mcpCount}
-            </span>
-          </button>
-        </div>
-
-        {/* Role / Persona Switcher */}
-        <nav
-          aria-label="Demo persona switcher"
-          className="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:pb-0 thin-scroll"
-        >
-          {PERSONAS.map((item) => {
-            const Icon = item.icon;
-            const active = persona === item.key;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => onPersonaChange(item.key)}
-                className={`group flex shrink-0 items-center gap-2 rounded-xl border px-3 py-1.5 text-left transition-all duration-150 ${
-                  active
-                    ? 'border-swiggy-charcoal bg-swiggy-charcoal text-white shadow-soft'
-                    : 'border-swiggy-border bg-swiggy-cream/60 text-swiggy-charcoal hover:border-swiggy-orange/50 hover:bg-white'
-                }`}
-              >
-                <span
-                  className={`flex h-7 w-7 items-center justify-center rounded-lg transition ${
-                    active ? 'bg-swiggy-orange text-white' : 'bg-white text-swiggy-charcoal shadow-sm'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                </span>
-                <span className="leading-tight">
-                  <span className="block text-xs font-bold">{item.label}</span>
-                  <span
-                    className={`block text-[10px] ${
-                      active ? 'text-white/75' : 'text-swiggy-muted'
-                    }`}
-                  >
-                    {item.sub}
-                  </span>
-                </span>
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Desktop MCP & Redis Drawer Trigger */}
+    <header className="sticky top-0 z-40 border-b border-swiggy-border/70 bg-white/95 backdrop-blur-md">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 lg:px-6">
         <button
           type="button"
-          onClick={onToggleMcp}
-          className="hidden lg:inline-flex items-center gap-2 rounded-xl border border-swiggy-charcoal bg-swiggy-charcoal px-3.5 py-2 text-xs font-semibold text-white shadow-soft transition hover:bg-swiggy-charcoalSoft"
+          onClick={() => navigate(roleKey ? `/${roleKey}` : '/')}
+          className="flex items-center gap-2 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-swiggy-orange/40"
+          aria-label="Swiggy Splitz home"
         >
-          <Activity className="h-4 w-4 text-swiggy-orange" aria-hidden="true" />
-          <span>MCP &amp; Redis</span>
-          <span className="flex items-center gap-1">
-            <span className="rounded-full bg-swiggy-orange px-2 py-0.5 text-[10px] font-bold">
-              {mcpCount}
-            </span>
-            {lockCount > 0 ? (
-              <span className="rounded-full bg-swiggy-success/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                {lockCount} lock{lockCount > 1 ? 's' : ''}
-              </span>
-            ) : null}
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-swiggy-orange text-white shadow-sm">
+            <Flame className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <span className="font-display text-[17px] font-extrabold tracking-tight text-swiggy-charcoal leading-none">
+            Swiggy <span className="text-swiggy-orange">Splitz</span>
           </span>
         </button>
+
+        <div className="flex items-center gap-2">
+          <div
+            className="hidden sm:flex items-center gap-1.5 rounded-xl border border-swiggy-border bg-swiggy-cream/50 px-3 py-1.5 text-xs font-semibold text-swiggy-charcoal"
+            title={campus || 'IIT Campus North'}
+          >
+            <MapPin className="h-3.5 w-3.5 text-swiggy-orange" aria-hidden="true" />
+            <span className="max-w-[140px] truncate">{campus || 'IIT Campus North'}</span>
+            {sseConnected ? (
+              <span
+                className="ml-1 inline-flex h-1.5 w-1.5 rounded-full bg-swiggy-success animate-pulse-soft"
+                title="Live connection"
+                aria-hidden="true"
+              />
+            ) : (
+              <WifiOff
+                className="ml-1 h-3 w-3 text-swiggy-warning"
+                title="Reconnecting"
+                aria-hidden="true"
+              />
+            )}
+          </div>
+
+          {roleMeta ? (
+            <div className="flex items-center gap-2 rounded-xl border border-swiggy-border bg-white px-2.5 py-1.5">
+              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-swiggy-charcoal text-white">
+                <RoleIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+              <span className="hidden sm:block leading-tight">
+                <span className="block text-[11px] font-bold text-swiggy-charcoal">
+                  {typedName || roleMeta.label}
+                </span>
+                <span className="block text-[10px] font-medium text-swiggy-muted">
+                  {roleMeta.label}
+                </span>
+              </span>
+            </div>
+          ) : null}
+
+          <div className="relative" ref={menuRef}>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              className="inline-flex h-9 items-center gap-1 rounded-xl border border-swiggy-border bg-white px-2.5 text-swiggy-charcoal transition hover:border-swiggy-orange/50 hover:bg-swiggy-cream/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-swiggy-orange/40"
+              title="More options"
+            >
+              <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+              <ChevronDown
+                className={`h-3 w-3 text-swiggy-muted transition-transform ${
+                  menuOpen ? 'rotate-180' : ''
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+
+            {menuOpen ? (
+              <div
+                role="menu"
+                className="absolute right-0 mt-2 w-64 origin-top-right rounded-2xl border border-swiggy-border bg-white p-1.5 shadow-card"
+              >
+                <p className="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-swiggy-muted">
+                  Demo Tools
+                </p>
+
+                {onOpenOps ? (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={handleOpenOps}
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-swiggy-charcoal hover:bg-swiggy-cream"
+                  >
+                    <BarChart3 className="h-4 w-4 text-swiggy-charcoal" aria-hidden="true" />
+                    <span className="flex-1">Swiggy Ops Dashboard</span>
+                  </button>
+                ) : null}
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={handleOpenMcp}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-swiggy-charcoal hover:bg-swiggy-cream"
+                >
+                  <Activity className="h-4 w-4 text-swiggy-orange" aria-hidden="true" />
+                  <span className="flex-1">MCP &amp; Redis Activity</span>
+                  <span className="inline-flex items-center gap-1">
+                    {mcpCount > 0 ? (
+                      <span className="rounded-full bg-swiggy-orange px-1.5 py-0.5 text-[10px] font-bold text-white">
+                        {mcpCount}
+                      </span>
+                    ) : null}
+                    {lockCount > 0 ? (
+                      <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-swiggy-success">
+                        {lockCount} lock{lockCount > 1 ? 's' : ''}
+                      </span>
+                    ) : null}
+                  </span>
+                </button>
+
+                <div className="my-1 h-px bg-swiggy-border/70" />
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={handleLogout}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-swiggy-error hover:bg-red-50"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                  <span className="flex-1">Logout</span>
+                </button>
+              </div>
+            ) : null}
+          </div>
+        </div>
       </div>
     </header>
   );
